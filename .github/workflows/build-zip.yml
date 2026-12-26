@@ -1,0 +1,29 @@
+name: Build APK from zip
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o PrivateSOS*.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: gradle assembleDebug testDebugUnitTest
+        working-directory: src
+      - run: |
+          cp src/app/build/outputs/apk/debug/app-debug.apk PrivateSOS.apk
+          gh release create "test-${{ github.run_number }}" PrivateSOS.apk --title "Test build ${{ github.run_number }}" --notes "Untested hop-test build"
+        env:
+          GH_TOKEN: ${{ github.token }}
