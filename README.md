@@ -1,11 +1,19 @@
 # PrivateSOS
 
-Native Android foundation for a phone-to-phone mesh with multi-hop forwarding.
+Native Android phone-mesh application. The current source contains a transport-independent PM packet codec and multi-hop router, a minimal Android shell, and JVM tests.
 
-The first source milestone implements the fixed 16-byte PM hop preamble, strict packet framing, a bounded 512-ID deduplication cache, and a transport-neutral router that locally delivers once and relays with TTL/hop updates over active transports other than ingress.
+## PM hop preamble
 
-**Important:** this is not yet a usable radio mesh. Bluetooth, Wi-Fi, peer discovery, capability negotiation, encryption, and authorization are not connected/implemented. The routing header is not authentication, authorization, or encryption. Do not use this prototype for sensitive messages.
+The wire header is exactly 16 bytes: offsets 0–1 magic bytes 0x50, 0x4D; offset 2 TTL; offset 3 hop count; offset 4 packet type (0x01 text, 0x02 Opus voice, 0xFF SOS); offsets 5–12 random 64-bit packet ID; offsets 13–14 unsigned big-endian payload length; offset 15 flags/transport mask. Payload bytes follow unchanged.
 
-The source repository is public; runtime message privacy is a separate property and requires cryptographic and access-control implementation.
+The router validates frame length and packet type, deduplicates packet IDs in a bounded 512-entry cache, delivers each accepted packet locally once, and forwards to active transports other than ingress after decrementing TTL and incrementing hop count. It also suppresses reflected locally-originated packets.
 
-See the app source and `core-tests/` for the current implementation and verification harness.
+The preamble is routing metadata. It does not provide sender authentication, peer authorization, or encryption. Repository visibility is independent of runtime communication privacy.
+
+## Build and test
+
+With JDK 17, Gradle 8.9, and Android SDK platform 35 installed:
+
+    gradle assembleDebug testDebugUnitTest
+
+The Android shell currently reports that radio transports are not connected. Bluetooth discovery/GATT, Wi-Fi transports, capability negotiation, key management, and physical multi-phone relay testing remain unimplemented. No installable APK or real-world mesh operation is claimed until those are built and tested.
